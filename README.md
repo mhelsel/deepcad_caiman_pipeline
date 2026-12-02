@@ -30,15 +30,45 @@ CAIMAN_PYTHON = f"C:\\Users\\{username}\\AppData\\Local\\anaconda3\\envs\\caiman
 
 These defaults only work if Anaconda and the environments are installed in those locations. Activating a different environment before opening the GUI does **not** change these paths.
 
-To find the correct paths, open **Anaconda Prompt** from the Windows Start menu and run each command separately:
+### Find your environments and update the program's paths
 
-```bat
-conda env list
-conda run -n deepcadrt python -c "import sys; print(sys.executable)"
-conda run -n caiman2 python -c "import sys; print(sys.executable)"
-```
+Use `find_environments.py` when setting up a new computer or after moving or recreating an analysis environment. This script lists existing Conda environments; it does not install packages, upgrade environments, or edit `main.py` automatically.
 
-If the environments have different names, substitute their names in these commands. Have the maintainer update the two paths in `main.py` if necessary. For example, a fixed path can be written as `r"D:\Miniconda3\envs\deepcadrt\python.exe"`; the `r` before the quotation mark preserves Windows backslashes.
+1. Close the GUI if it is open.
+2. Open **Anaconda Prompt** and change to the project folder, replacing the example path with your location:
+
+   ```bat
+   cd /d "C:\path\to\deepcad-caiman"
+   ```
+
+3. Run the environment finder:
+
+   ```bat
+   python find_environments.py
+   ```
+
+   Each environment is printed with a **Label** and **Path**, for example:
+
+   ```text
+   Label: deepcadrt
+   Path:  D:\Miniconda3\envs\deepcadrt
+
+   Label: caiman2
+   Path:  D:\Miniconda3\envs\caiman2
+   ```
+
+4. Find the environments prepared for DeepCAD and CaImAn. Their labels may differ from these examples; ask the maintainer if you are unsure which to use. If either environment is missing, have the maintainer set it up before continuing.
+5. Open `main.py` in your editor. Replace the `DEEPCAD_PYTHON` and `CAIMAN_PYTHON` assignments with the corresponding paths from the script, adding `\python.exe` to each. For the example above, the lines would be:
+
+   ```python
+   DEEPCAD_PYTHON = r"D:\Miniconda3\envs\deepcadrt\python.exe"
+   CAIMAN_PYTHON = r"D:\Miniconda3\envs\caiman2\python.exe"
+   ```
+
+   Use your actual paths, keep the quotation marks and the `r` before each opening quotation mark, and confirm that `python.exe` exists inside each environment folder.
+6. Save `main.py`, then reopen the program using the steps below. If your GUI environment has a different name, substitute that name for `deepcadrt` in the activation command.
+
+If the script reports **Conda was not found**, open Anaconda Prompt (or the prompt supplied by your Miniforge installation) and try again. For other errors, send the full message to the maintainer.
 
 ## 2. Open the program
 
