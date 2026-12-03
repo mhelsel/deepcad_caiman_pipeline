@@ -43,7 +43,7 @@ conda run -n caiman python -c "import sys; print(sys.executable)"
 
 On Windows, you can also run `python find_environments.py` from the project folder to list environment directories and then append `\python.exe`. If you are trying CaImAn only, start by resolving the CaImAn path.
 
-In `main.py`, set `DEEPCAD_PYTHON` and `CAIMAN_PYTHON` near the top to the full executable paths printed for the steps you plan to run. Replace the examples below with your paths.
+In `paths.py`, set `DEEPCAD_PYTHON` and `CAIMAN_PYTHON` to the full executable paths printed for the steps you plan to run. Replace the examples below with your paths.
 
 **Windows** paths point to `python.exe` inside each environment folder. Keep the `r` before each opening quote in this example.
 
@@ -59,25 +59,37 @@ DEEPCAD_PYTHON = "/absolute/path/to/anaconda3/envs/deepcadrt/bin/python"
 CAIMAN_PYTHON = "/absolute/path/to/anaconda3/envs/caiman/bin/python"
 ```
 
-Save `main.py`. These assignments tell the pipeline which Python to use for each analysis step. The environment you activate in your shell determines which Python opens the GUI.
+Save `paths.py`. These assignments tell the pipeline which Python to use for each analysis step. The environment you activate in your shell determines which Python opens the GUI.
 
 ## 4. Open the program
 
-First, change into the project folder. Keep the quotes and replace the example path with your own.
+First, go to the directory that contains the `deepcad_caiman_pipeline` project folder. Replace the example path with your own.
 
 | Shell | Command |
 | --- | --- |
-| Windows Anaconda Prompt or Command Prompt | `cd /d "C:\path\to\deepcad-caiman"` |
-| Windows PowerShell | `Set-Location "C:\path\to\deepcad-caiman"` |
-| macOS Terminal or Ubuntu Terminal | `cd "/path/to/deepcad-caiman"` |
+| Windows Anaconda Prompt or Command Prompt | `cd /d "C:\path\to"` |
+| Windows PowerShell | `Set-Location "C:\path\to"` |
+| macOS Terminal or Ubuntu Terminal | `cd "/path/to"` |
 
 ```text
 conda activate deepcadrt
 python -c "import tkinter, yaml; print('GUI imports OK')"
-python gui.py
+python -m deepcad_caiman_pipeline
 ```
 
-A window titled **DeepCaIDmAn** should open. Keep the shell open to see startup errors. Always launch from the project folder so the application can resolve relative model paths and write results in the expected location.
+A window titled **DeepCaIDmAn** should open. Keep the shell open to see startup errors. The application writes output to `results` inside the project folder. If your project folder has a different name, you can launch from inside it with `python __main__.py`.
+
+### Linux font rendering
+
+The GUI uses Clean on Linux when Tk provides it. This also works with legacy X11 builds marked `noxft` in `conda list tk`. For antialiased desktop fonts, you can optionally create a separate GUI environment with the [Xft-enabled Tk 8.6 build](https://anaconda.org/conda-forge/tk/files?version=8.6.13):
+
+```bash
+conda create -n deepcad-gui --override-channels -c conda-forge python=3.11 pyyaml 'tk[version=8.6.*,build=xft_*]'
+conda activate deepcad-gui
+python -m deepcad_caiman_pipeline
+```
+
+Run the launch command from the directory that contains the project folder. DeepCAD-RT and CaImAn still run using the executables in `paths.py`.
 
 
 For multiple movies, CaImAn processes them as sessions in alphabetical path order. Use compatible image dimensions and zero-padded names such as `session_001.tif` and `session_010.tif` when order matters. Allow several times the uncompressed movie size in free disk space for CaImAn temporary files.

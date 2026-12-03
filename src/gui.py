@@ -3,11 +3,11 @@ import ast
 import queue
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
 from dataclasses import dataclass, field
-from src.parameters import Parameters
-from src.process_run import PipelineCancelled, run_pipeline
-from src.utils import create_folder_structure, save_yaml_config
+from .parameters import Parameters
+from .process_run import PipelineCancelled, run_pipeline
+from .utils import create_folder_structure, save_yaml_config
 
 
 def _format_sequence_value(value):
@@ -101,27 +101,46 @@ class Application(tk.Tk):
         self._refresh_file_list()
 
     def _configure_styles(self):
+        windowing_system = self.tk.call("tk", "windowingsystem")
+        if windowing_system == "win32":
+            ui_family, monospace_family = "Segoe UI", "Consolas"
+        elif windowing_system == "x11":
+            installed = {family.casefold() for family in tkfont.families(self)}
+            ui_families = ("Clean", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Helvetica", "Bitstream Charter")
+            mono_families = ("DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "Courier 10 Pitch")
+            ui_family = next((family for family in ui_families if family.casefold() in installed), "sans-serif")
+            monospace_family = next((family for family in mono_families if family.casefold() in installed), "monospace")
+        else:
+            ui_family = tkfont.Font(root=self, font="TkDefaultFont").actual("family")
+            monospace_family = tkfont.Font(root=self, font="TkFixedFont").actual("family")
+
+        body_size = 11 if ui_family == "Bitstream Charter" else 10
+        self.body_font = (ui_family, body_size)
+        self.title_font = (ui_family, 20, "bold")
+        self.card_title_font = (ui_family, 12, "bold")
+        self.output_font = (monospace_family, 9)
+        browse_font = (ui_family, body_size - 1)
+
         style = ttk.Style(self)
         style.theme_use("clam")
+        style.configure(".", font=self.body_font)
         style.configure("TFrame", background=self.BG)
-        style.configure("TLabel", background=self.BG, foreground=self.INK, font=("Segoe UI", 10))
-        style.configure("Section.TLabel", font=("Segoe UI", 14, "bold"), foreground=self.INK)
+        style.configure("TLabel", background=self.BG, foreground=self.INK)
+        style.configure("Section.TLabel", font=(ui_family, 14, "bold"), foreground=self.INK)
         style.configure("Count.TLabel", foreground=self.MUTED)
-        style.configure("Muted.TLabel", foreground=self.MUTED)
         style.configure("Card.TFrame", background=self.WHITE)
-        style.configure("CardTitle.TLabel", background=self.WHITE, font=("Segoe UI", 12, "bold"))
         style.configure("CardBody.TLabel", background=self.WHITE, foreground=self.MUTED)
         style.configure("Disabled.CardBody.TLabel", background=self.DISABLED_BG, foreground=self.MUTED)
         style.configure("Card.TEntry", fieldbackground=self.WHITE)
         style.map("Card.TEntry", fieldbackground=[("disabled", self.DISABLED_BG)])
-        style.configure("File.TLabel", background=self.WHITE, font=("Segoe UI", 10))
-        style.configure("Primary.TButton", background=self.GREEN, foreground=self.WHITE, padding=(14, 8), font=("Segoe UI", 10, "bold"))
+        style.configure("File.TLabel", background=self.WHITE)
+        style.configure("Primary.TButton", background=self.GREEN, foreground=self.WHITE, padding=(14, 8), font=(ui_family, body_size, "bold"))
         style.map("Primary.TButton", background=[("active", self.GREEN_DARK), ("disabled", "#AAB9B1")])
         style.configure("Secondary.TButton", background=self.WHITE, foreground=self.INK, padding=(12, 7))
         style.map("Secondary.TButton", background=[("active", "#E8EFEA")])
-        style.configure("Browse.TButton", background=self.WHITE, foreground=self.INK, padding=(4, 2), font=("Segoe UI", 9))
+        style.configure("Browse.TButton", background=self.WHITE, foreground=self.INK, padding=(4, 2), font=browse_font, width=0)
         style.map("Browse.TButton", background=[("active", "#E8EFEA")])
-        style.configure("Disabled.Browse.TButton", background=self.DISABLED_BG, foreground=self.MUTED, padding=(4, 2), font=("Segoe UI", 9))
+        style.configure("Disabled.Browse.TButton", background=self.DISABLED_BG, foreground=self.MUTED, padding=(4, 2), font=browse_font)
         style.map("Disabled.Browse.TButton", background=[("disabled", self.DISABLED_BG)], foreground=[("disabled", self.MUTED)])
         style.configure("Remove.TButton", background=self.WHITE, foreground=self.RED, padding=(8, 3))
         style.map("Remove.TButton", background=[("active", "#F8EAE8")])
@@ -138,14 +157,14 @@ class Application(tk.Tk):
             text="DeepCAD + CaImAn",
             bg=self.GREEN_DARK,
             fg=self.WHITE,
-            font=("Segoe UI", 20, "bold"),
+            font=self.title_font,
         ).pack(anchor="w")
 
         content = ttk.Frame(self, padding=(18, 10, 18, 8))
         content.grid(row=1, column=0, sticky="nsew")
-        content.columnconfigure(0, weight=1)
+        content.columnconfigure(0, weight=1, uniform="pipelines")
         content.columnconfigure(1, weight=1, uniform="pipelines")
-        content.rowconfigure(1, weight=0)
+        content.rowconfigure(4, weight=1)
 
         # File section: reserved space for selected files with a scrollable list.
         file_heading = ttk.Frame(content)
@@ -163,7 +182,7 @@ class Application(tk.Tk):
         file_panel.rowconfigure(0, weight=1)
         file_panel.columnconfigure(0, weight=1)
 
-        self.file_canvas = tk.Canvas(file_panel, height=80, background=self.WHITE, highlightthickness=0, borderwidth=0)
+        self.file_canvas = tk.Canvas(file_panel, height=64, background=self.WHITE, highlightthickness=0, borderwidth=0)
         self.file_canvas.grid(row=0, column=0, sticky="nsew", padx=(10, 0), pady=6)
         # scrollbar = ttk.Scrollbar(file_panel, orient="vertical", command=self.file_canvas.yview)
         # scrollbar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=6)
@@ -204,23 +223,25 @@ class Application(tk.Tk):
         self.output_text = tk.Text(
             output_panel,
             height=12,
+            width=1,
             wrap="word",
             state="disabled",
             background=self.WHITE,
             foreground=self.INK,
-            font=("Consolas", 9),
+            font=self.output_font,
             borderwidth=0,
             padx=8,
             pady=6,
         )
         self.output_text.grid(row=0, column=0, sticky="nsew")
-        content.rowconfigure(6, weight=1)
+        output_line_height = tkfont.Font(root=self, font=self.output_font).metrics("linespace")
+        content.rowconfigure(6, weight=2, minsize=4 * output_line_height + 14)
 
         footer = tk.Frame(self, bg=self.WHITE, padx=24, pady=14, highlightbackground=self.LINE, highlightthickness=1)
         footer.grid(row=2, column=0, sticky="ew")
-        ttk.Label(footer, textvariable=self.status_text, style="Muted.TLabel").pack(side="left")
-        actions = ttk.Frame(footer)
+        actions = ttk.Frame(footer, style="Card.TFrame")
         actions.pack(side="right")
+        ttk.Label(footer, textvariable=self.status_text, style="CardBody.TLabel").pack(side="left")
         self.start_button = ttk.Button(actions, text="Start", style="Primary.TButton", command=self.start_analysis_tool, state="disabled")
         self.start_button.pack(side="right")
         self.quit_button = ttk.Button(actions, text="Quit", style="Secondary.TButton", command=self.destroy)
@@ -259,8 +280,10 @@ class Application(tk.Tk):
             fg=self.INK,
             activebackground=self.WHITE,
             activeforeground=self.INK,
+            highlightbackground=self.WHITE,
+            highlightcolor=self.GREEN,
             selectcolor=self.WHITE,
-            font=("Segoe UI", 12, "bold"),
+            font=self.card_title_font,
             anchor="w",
             indicatoron=True,
         )
@@ -341,11 +364,13 @@ class Application(tk.Tk):
                     variable=value,
                     bg=self.WHITE,
                     activebackground=self.WHITE,
+                    highlightbackground=self.WHITE,
+                    highlightcolor=self.GREEN,
                     selectcolor=self.WHITE,
                 )
                 control.grid(row=field_row, column=1, columnspan=2, sticky="w", pady=2)
             elif parameter.type in ("path", "model"):
-                control = ttk.Entry(parameter_frame, textvariable=value, width=22, style="Card.TEntry")
+                control = ttk.Entry(parameter_frame, textvariable=value, width=1, style="Card.TEntry", font=self.body_font)
                 control.grid(row=field_row, column=1, sticky="ew", pady=3)
                 if parameter.name == "denoise_model":
                     root_variable = self.parameter_values["pth_dir"]
@@ -361,13 +386,14 @@ class Application(tk.Tk):
                 browse_button.grid(row=field_row, column=2, sticky="w", padx=(6, 8), pady=3)
                 self.analysis_tools[analysis_tool].entry.append(browse_button)
             else:
-                width = 8 if parameter.type in ("int", "float") else 20
-                control = ttk.Entry(parameter_frame, textvariable=value, width=width, style="Card.TEntry")
+                numeric = parameter.type in ("int", "float")
+                control = ttk.Entry(parameter_frame, textvariable=value, width=8 if numeric else 1, style="Card.TEntry", font=self.body_font)
                 control.grid(
                     row=field_row,
                     column=1,
                     columnspan=2,
-                    sticky="w",
+                    sticky="w" if numeric else "ew",
+                    padx=(0, 8),
                     pady=2,
                 )
             self.analysis_tools[analysis_tool].entry.append(control)
@@ -384,6 +410,9 @@ class Application(tk.Tk):
     def _resize_analysis_card_contents(self, event, analysis_tool):
         tool = self.analysis_tools[analysis_tool]
         tool.parameter_canvas.itemconfigure(tool.parameter_window, width=event.width)
+        label_width = event.width // 2
+        for label in tool.label:
+            label.configure(wraplength=label_width)
         self._update_analysis_card_scroll_region(event, analysis_tool)
 
     def _toggle_analysis_tool(self, analysis_tool):
@@ -395,6 +424,7 @@ class Application(tk.Tk):
             bg=background,
             selectcolor=background,
             activebackground=background,
+            highlightbackground=background,
         )
         label_style = "CardBody.TLabel" if enabled else "Disabled.CardBody.TLabel"
         for parameter_label in tool.label:
@@ -409,6 +439,7 @@ class Application(tk.Tk):
                     state=control_state,
                     bg=background,
                     activebackground=background,
+                    highlightbackground=background,
                     selectcolor=background,
                     disabledforeground=self.MUTED,
                 )
@@ -478,7 +509,7 @@ class Application(tk.Tk):
             ttk.Label(
                 self.file_list_frame,
                 text="No folder added yet. Select a folder to populate this list", #"No files added yet. Select TIFF files to populate this list.",
-                style="Muted.TLabel",
+                style="CardBody.TLabel",
                 padding=18,
             ).grid(row=0, column=0, sticky="w")
         else:
@@ -488,7 +519,7 @@ class Application(tk.Tk):
                 item.grid(row=row, column=0, sticky="ew", pady=2)
                 item.columnconfigure(0, weight=1)
                 # ttk.Label(item, text=os.path.basename(file_path), style="File.TLabel").grid(row=0, column=0, sticky="w", padx=(8, 12), pady=4)
-                ttk.Label(item, text=file_path, style="File.TLabel").grid(row=0, column=0, sticky="w", padx=(8, 12), pady=4)
+                ttk.Label(item, text=file_path, width=1, style="File.TLabel").grid(row=0, column=0, sticky="ew", padx=(8, 12), pady=4)
                                 
                 ttk.Button(
                     item,

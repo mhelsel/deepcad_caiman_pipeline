@@ -1,5 +1,5 @@
 import os
-import sys
+from pathlib import Path
 
 import numpy as np
 import yaml
@@ -60,10 +60,10 @@ class testing_class():
         General function for testing DeepCAD network.
 
         """
-        # create some essential file for result storage
-        self.prepare_file()
         # get models for processing
         self.read_modellist()
+        # create some essential file for result storage
+        self.prepare_file()
         # get stacks for processing
         self.read_imglist()
         # save some essential testing parameters in para.yaml
@@ -126,17 +126,15 @@ class testing_class():
         for img in self.img_list: print(img)
 
     def read_modellist(self):
-
-        model_path = self.pth_dir + '//' + self.denoise_model
-        print(f"model_path = {model_path}, path_dir: {self.pth_dir}")
-        model_file_list = list(os.walk(model_path, topdown=False))[-1][-1]
-        model_list = [item for item in model_file_list if '.pth' in item]
-        model_list.sort()
-        try:
-            self.model_list = model_list[-1]
-        except Exception as e:
-            print('\033[1;31mThere is no .pth file in the models directory! \033[0m')
-            sys.exit()
+        model_path = Path(self.pth_dir) / self.denoise_model
+        print(f"Model folder: {model_path}")
+        model_list = sorted(
+            checkpoint.name for checkpoint in model_path.iterdir()
+            if checkpoint.suffix == ".pth" and checkpoint.is_file()
+        )
+        if not model_list:
+            raise FileNotFoundError(f"No .pth checkpoints found in DeepCAD model folder: {model_path}")
+        self.model_list = model_list[-1]
         self.model_list_length = 1 # Test the last model by default
 
     def initialize_network(self):

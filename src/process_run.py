@@ -2,7 +2,11 @@ import subprocess
 import os
 import queue
 import threading
-from paths import DEEPCAD_PYTHON, CAIMAN_PYTHON
+
+if __package__ == "src":
+    from paths import DEEPCAD_PYTHON, CAIMAN_PYTHON
+else:
+    from ..paths import DEEPCAD_PYTHON, CAIMAN_PYTHON
 
 class PipelineCancelled(Exception):
     pass
