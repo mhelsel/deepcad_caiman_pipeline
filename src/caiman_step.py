@@ -11,12 +11,12 @@ if __name__ == "__main__":
     #open yaml with perimeters
     all_variables = load_yaml_config(args.params)
     
-    if "deepcad" not in all_variables.keys():
-        folders = all_variables["concatenated_folder"] #["files"] #r"test_files"  # folder containing tif files for testing
-        print(folders)
-    else:
+    if "deepcad" in all_variables:
         folders = [all_variables["deepcad"]["output_dir"]]
-    variables = all_variables["caiman"]
+        input_source = "DeepCAD output folder"
+    else:
+        folders = all_variables["concatenated_folder"]
+        input_source = "selected input folders"
     #read all files in the folder and put them in a list
     movie_paths = []
     for folder in folders:
@@ -26,6 +26,11 @@ if __name__ == "__main__":
                 if os.path.splitext(filename)[1].lower() in {".tif", ".tiff"}:
                     folder_movie_paths.append(os.path.join(root, filename))
         movie_paths.extend(sorted(folder_movie_paths))
+
+    if not movie_paths:
+        searched = ", ".join(f"{folder!r}" for folder in folders) or "none specified"
+        raise SystemExit(f"CaImAn found no .tif or .tiff movies in the {input_source}: {searched}")
+    variables = all_variables["caiman"]
 
     # ---- Input: one TIFF per session, concatenated in this order -------------------
     # movie_paths = [
@@ -127,10 +132,14 @@ if __name__ == "__main__":
     from pathlib import Path
 
     import cv2
+    import matplotlib
     import numpy as np
     import psutil
     import scipy.io as sio
     import tifffile
+
+    # CaImAn runs in a subprocess and writes its QC plots to PNG files.
+    matplotlib.use("Agg")
 
     try:
         cv2.setNumThreads(0)
@@ -435,7 +444,7 @@ if __name__ == "__main__":
     # %% [markdown]
     # ## Quality control: dF/F of random components (optional)
     # 
-    # Only runs when `plot_qc_traces = True`. For `qc_n_traces` random accepted components it shows the spatial footprint, the dF/F over the whole recording (red dashes: session boundaries; shaded: zoom window), and a `qc_zoom_s`-second zoom with the denoised trace (`F_dff_dec`) on top. The figure is also saved as `<output name>_qc_traces.png`. Rerun just this cell to see a different random set.
+    # Save the footprints, dF/F traces, and zoomed traces of random components as `<output name>_qc_traces.png`.
     
     # %%
     if plot_qc_traces:
@@ -488,7 +497,7 @@ if __name__ == "__main__":
         fig.tight_layout()
         qc_png = output_mat_path.with_name(output_mat_path.stem + '_qc_traces.png')
         fig.savefig(qc_png, dpi=150)
-        plt.show()
+        plt.close(fig)
         print(f"Components {picks.tolist()}; figure saved to {qc_png}")
     
     if plot_qc_rois:
@@ -556,7 +565,7 @@ if __name__ == "__main__":
         fig.tight_layout()
         qc_rois_png = output_mat_path.with_name(output_mat_path.stem + '_qc_rois.png')
         fig.savefig(qc_rois_png, dpi=150)
-        plt.show()
+        plt.close(fig)
         print(f"Figure saved to {qc_rois_png}")
     
     

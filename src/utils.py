@@ -50,7 +50,8 @@ def load_yaml_config(file_path):
 
 def create_folder_structure():
     date_string = datetime.datetime.now().strftime("%Y%m%d")
-    base_dir = os.path.join(os.getcwd(), "results", date_string)
+    project_dir = Path(__file__).resolve().parents[1]
+    base_dir = os.path.join(project_dir, "results", date_string)
     os.makedirs(base_dir, exist_ok=True)
 
     run_numbers = []
