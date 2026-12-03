@@ -1,4 +1,6 @@
+from pathlib import Path
 from dataclasses import dataclass
+import paths
 
 @dataclass
 class Parameter:
@@ -10,10 +12,16 @@ class Parameter:
 
 class Parameters:
     def __init__(self):
+
+        model_path = Path(paths.DEEPCAD_PTH_DIR)
+
+        denoise_model = model_path.name
+        pth_dir = str(model_path.parent)
+
         self.parameters = {
             "deepcad": [
-                Parameter("denoise_model", "DeepCad_202512161252", "model"),
-                Parameter("pth_dir", "./deepcad\\pth", "path", False),
+                Parameter("denoise_model", denoise_model, "model"),
+                Parameter("pth_dir", pth_dir, "path", False),
                 Parameter("test_datasize", 40000, "int"),
                 Parameter("GPU", '0', "int"),
                 Parameter("patch_xy", 96, "int"),

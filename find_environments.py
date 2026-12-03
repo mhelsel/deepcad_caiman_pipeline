@@ -59,8 +59,14 @@ if __name__ == "__main__":
             print("No environments were reported.")
 
         for path in environments:
-            print(f"Label: {Path(path).name}")
-            print(f"Path:  {path}\n")
+            environment_path = Path(path)
+            python_path = environment_path / ("python.exe" if os.name == "nt" else "bin/python")
+            print(f"Name:   {environment_path.name}")
+            print(f"Path:   {environment_path}")
+            if python_path.is_file():
+                print(f"Python: {python_path}\n")
+            else:
+                print(f"Python: Not found at {python_path}\n")
 
     except RuntimeError as error:
         print(f"Error: {error}")
