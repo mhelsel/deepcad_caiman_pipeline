@@ -599,6 +599,13 @@ if __name__ == "__main__":
         for f in created:
             f.unlink()
         print(f"Deleted {len(created)} intermediate .mmap files ({created_gb:.1f} GB)")
+        temp_dir = Path(caiman_temp_dir)
+        if not any(temp_dir.iterdir()):
+            try:
+                temp_dir.rmdir()
+                print(f"Removed empty temporary folder: {temp_dir}")
+            except OSError as exc:
+                print(f"Could not remove empty temporary folder {temp_dir}: {exc}")
     elif created:
         print(f"Kept {len(created)} intermediate .mmap files ({created_gb:.1f} GB):")
         for f in created:
