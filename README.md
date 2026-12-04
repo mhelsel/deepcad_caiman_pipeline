@@ -14,7 +14,7 @@ Clone the repository:
 git clone https://github.com/mhelsel/deepcad_caiman_pipeline.git
 ```
 
-You can also open the [GitHub repository](https://github.com/mhelsel/deepcad_caiman_pipeline), select **Code → Download ZIP**, and extract it. If the extracted folder is named `deepcad_caiman_pipeline-main`, rename it to `deepcad_caiman_pipeline` so the launch command in step 4 works.
+You can also open the [GitHub repository](https://github.com/mhelsel/deepcad_caiman_pipeline), select **Code → Download ZIP**, and extract it.
 
 ## 2. Set up the GUI environment
 
@@ -57,6 +57,8 @@ conda create -n deepcad-gui --override-channels -c conda-forge python=3.11 pyyam
 
 Reuse any working analysis environments you already have. If you need to create one, follow the [DeepCAD-RT installation guide](https://github.com/cabooster/DeepCAD-RT#environment-configuration) or the [CaImAn installation guide](https://caiman.readthedocs.io/en/latest/Installation.html#section-1a-install-with-conda).
 
+> **Note:** Each analysis environment needs PyYAML to read pipeline settings. It may already be installed as part of the analysis software’s dependencies.
+
 ### Find the Python executables
 
 Run the command for each stage you plan to use. If your environments have different names, run `conda env list` and substitute the names from your installation.
@@ -84,7 +86,23 @@ DEEPCAD_PYTHON = "/absolute/path/to/anaconda3/envs/deepcadrt/bin/python"
 CAIMAN_PYTHON = "/absolute/path/to/anaconda3/envs/caiman/bin/python"
 ```
 
-If you want the app to use a default DeepCAD-RT model location, set `DEEPCAD_PTH_DIR` to that location in `paths.py`. Save the file before launching the GUI.
+If you want the app to use a default DeepCAD-RT model location, set `DEEPCAD_PTH_DIR` in `paths.py` to the **folder containing your trained `.pth` model files**.
+
+**Windows example:**
+
+```python
+DEEPCAD_PTH_DIR = r"D:\models\DeepCad_202512161252"
+```
+
+**Linux or macOS example:**
+
+```python
+DEEPCAD_PTH_DIR = "/home/yourname/models/DeepCad_202512161252"
+```
+
+Replace the example with your actual folder path. This sets the model location initially shown in the GUI; you can choose another folder using **Browse...** next to `denoise_model`.
+
+Save `paths.py` before opening the program.
 
 ## 4. Open the program
 
@@ -100,9 +118,14 @@ Activate the GUI environment and launch the program:
 
 ```text
 conda activate deepcad-gui
-python -m deepcad_caiman_pipeline
+python start_pipeline.py
 ```
 
 `deepcad-gui` is the only environment you activate to launch the app. When you start a job, the pipeline uses the Python executables configured in `paths.py` for the analysis stages you selected.
 
 If the window does not open, keep the terminal open to read the error. You can check that the active environment can import the GUI dependencies with:
+```text
+python -c "import tkinter, yaml; print('GUI imports OK')"
+```
+
+The application writes output to `results` inside the project folder.
