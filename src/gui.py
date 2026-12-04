@@ -94,10 +94,14 @@ class Application(tk.Tk):
             ),
         }
         self.file_count = tk.StringVar(value="0 files")
-        self.status_text = tk.StringVar(value="Add files to get started")
+        self.status_text = tk.StringVar(value="Add folders to get started")
 
         self._configure_styles()
         self._build_layout()
+        for parameter_name in ("pth_dir", "denoise_model"):
+            self.parameter_values[parameter_name].trace_add(
+                "write", lambda *_: self._update_action_state()
+            )
         self._refresh_file_list()
 
     def _configure_styles(self):
@@ -451,6 +455,8 @@ class Application(tk.Tk):
             else:
                 control.configure(state=control_state)
 
+        self._update_action_state()
+
     def _browse_directory(self, variable):
         current_path = variable.get()
         initial_dir = current_path if os.path.isdir(current_path) else os.getcwd()
@@ -479,7 +485,13 @@ class Application(tk.Tk):
         if not hasattr(self, "start_button"):
             return
         has_analysis_tool = any(tool.in_use.get() for tool in self.analysis_tools.values())
-        can_start = bool(self.file_paths) and has_analysis_tool
+        pth_dir = self.parameter_values["pth_dir"].get().strip()
+        denoise_model = self.parameter_values["denoise_model"].get().strip()
+        has_model_folder = bool(
+            pth_dir and denoise_model and os.path.isdir(os.path.join(pth_dir, denoise_model))
+        )
+        needs_model_folder = self.analysis_tools["deepcad"].in_use.get() and not has_model_folder
+        can_start = bool(self.file_paths) and has_analysis_tool and not needs_model_folder
         self.start_button.configure(state="normal" if can_start else "disabled")
         if self.pipeline_running:
             self.status_text.set("Pipeline running...")
@@ -487,10 +499,12 @@ class Application(tk.Tk):
             return
         if not has_analysis_tool:
             self.status_text.set("Select at least one analysis_tool")
-        elif self.file_paths:
-            self.status_text.set("Files ready for processing")
+        elif not self.file_paths:
+            self.status_text.set("Add folders to get started")
+        elif needs_model_folder:
+            self.status_text.set("Select a DeepCAD model folder using Browse...")
         else:
-            self.status_text.set("Add files to get started")
+            self.status_text.set("Folders ready for processing")
 
     def _select_tiff(self):
         selected_folder = filedialog.askdirectory(
@@ -550,7 +564,8 @@ class Application(tk.Tk):
         self._refresh_file_list()
 
     def start_analysis_tool(self):
-        if self.pipeline_running:
+        self._update_action_state()
+        if self.start_button.instate(["disabled"]):
             return
         selected = self._selected_analysis_tools()
         

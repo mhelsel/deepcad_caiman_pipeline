@@ -13,10 +13,13 @@ class Parameter:
 class Parameters:
     def __init__(self):
 
-        model_path = Path(paths.DEEPCAD_PTH_DIR)
-
-        denoise_model = model_path.name
-        pth_dir = str(model_path.parent)
+        if paths.DEEPCAD_PTH_DIR:
+            model_path = Path(paths.DEEPCAD_PTH_DIR)
+            denoise_model = model_path.name
+            pth_dir = str(model_path.parent)
+        else:
+            denoise_model = ""
+            pth_dir = ""
 
         self.parameters = {
             "deepcad": [
