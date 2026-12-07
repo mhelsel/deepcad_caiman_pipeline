@@ -48,10 +48,24 @@ def load_yaml_config(file_path):
     
     return variables
 
+def find_tiff_files(folders, recursive=True):
+    """List TIFF paths in the pipeline's default alphabetical order."""
+    movie_paths = []
+    for folder in folders:
+        folder_paths = []
+        for root, _, filenames in os.walk(folder):
+            for filename in filenames:
+                if os.path.splitext(filename)[1].lower() in {".tif", ".tiff"}:
+                    folder_paths.append(os.path.abspath(os.path.join(root, filename)))
+            if not recursive:
+                break
+        movie_paths.extend(sorted(folder_paths))
+    return movie_paths
+
+
 def create_folder_structure():
     date_string = datetime.datetime.now().strftime("%Y%m%d")
-    project_dir = Path(__file__).resolve().parents[1]
-    base_dir = os.path.join(project_dir, "results", date_string)
+    base_dir = os.path.join(os.getcwd(), "results", date_string)
     os.makedirs(base_dir, exist_ok=True)
 
     run_numbers = []

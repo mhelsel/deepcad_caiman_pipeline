@@ -81,7 +81,7 @@ class Parameters:
                 Parameter("denoised_include_background", True, "bool"),
                 Parameter("tiff_dir", None, "path", False),
                 Parameter("plot_qc_traces", True, "bool"),
-                Parameter("qc_n_traces", 8, "int"),
+                Parameter("qc_n_traces", 15, "int"),
                 Parameter("qc_zoom_s", 10, "int"),
                 Parameter("qc_seed", None, "int", False),
                 Parameter("plot_qc_rois", True, "bool"),

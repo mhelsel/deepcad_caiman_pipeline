@@ -98,6 +98,10 @@ class Application(tk.Tk):
 
         self._configure_styles()
         self._build_layout()
+        self._update_refit_setting()
+        self.analysis_tools["deepcad"].in_use.trace_add(
+            "write", lambda *_: self._update_refit_setting()
+        )
         for parameter_name in ("pth_dir", "denoise_model"):
             self.parameter_values[parameter_name].trace_add(
                 "write", lambda *_: self._update_action_state()
@@ -456,6 +460,11 @@ class Application(tk.Tk):
                 control.configure(state=control_state)
 
         self._update_action_state()
+
+    def _update_refit_setting(self):
+        # Set the default when DeepCAD changes; users can override the checkbox.
+        deepcad_selected = self.analysis_tools["deepcad"].in_use.get()
+        self.parameter_values["run_refit"].set(not deepcad_selected)
 
     def _browse_directory(self, variable):
         current_path = variable.get()
