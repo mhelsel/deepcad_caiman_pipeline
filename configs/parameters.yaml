@@ -1,0 +1,84 @@
+# tool specific parameters
+concatenation:
+  parent: C:\example_data\reaching_data
+  channel: 2
+  overwrite: false
+  output_dir: C:\example_data\concatenated_data
+  dry-run: false
+
+
+deepcad:
+  denoise_model: DeepCad_202512161252
+  pth_dir: C:\example_data\DeepCAD-RT\DeepCAD_RT_pytorch\pth
+  test_datasize: 40000
+  GPU: 0
+  patch_xy: 96
+  patch_t: 150
+  overlap_factor: 0.4
+  num_workers: 0
+  visualize_images_per_epoch: false
+  save_test_images_per_epoch: true
+  output_dir: C:\Users\helselm\Desktop\deepcad-caiman\results\20261203\pipeline_run004\deepcad_results
+  fmap: 16
+  scale_factor: 1.0
+  display_images: false
+caiman:
+  run_motion_correction: true
+  run_refit: false
+  existing_mmap_path: null
+  caiman_temp_dir: C:\Users\helselm\Desktop\deepcad-caiman\results\20261203\pipeline_run004\caiman_results\temp_files
+  max_workers: 15
+  mem_fraction: 0.7
+  delete_temp_mmaps: true
+  fr: 115.0
+  decay_time: 0.04
+  dxy: 
+  - 2.0
+  - 2.0
+  strides: 
+  - 48
+  - 48
+  overlaps:
+  - 24
+  - 24
+  max_shifts:
+  - 6
+  - 6
+  max_deviation_rigid: 3
+  pw_rigid: true
+  p: 2
+  gnb: 2
+  merge_thr: 0.85
+  bas_nonneg: true
+  rf: 15
+  stride_cnmf: 10
+  K: 4
+  gSig: 
+  - 3
+  - 3
+  method_init: greedy_roi
+  ssub: 1
+  tsub: 1
+  min_SNR: 2.0
+  rval_thr: 0.75
+  rval_lowest: 0.2
+  use_cnn: true
+  min_cnn_thr: 0.9
+  cnn_lowest: 0.1
+  dff_quantile: 8
+  save_mc_tiff: false
+  mc_tiff_sessions: null
+  save_denoised_tiff: false
+  denoised_tiff_sessions: null
+  denoised_components: accepted
+  denoised_include_background: true
+  tiff_dir: null
+  plot_qc_traces: true
+  qc_n_traces: 8
+  qc_zoom_s: 10
+  qc_seed: null
+  plot_qc_rois: true
+  save_hdf5: false
+  overwrite_existing: false
+  output_mat_path: C:\Users\helselm\Desktop\deepcad-caiman\results\20261203\pipeline_run004\caiman_results\caiman_estimates.mat
+

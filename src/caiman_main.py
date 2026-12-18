@@ -4,34 +4,24 @@ if __name__ == "__main__":
     freeze_support()
     import argparse
     import os
-    from src.utils import load_yaml_config
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--params")
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Run CaImAn on an ordered list of TIFF movies")
+    parser.add_argument("--params", type=Path, required=True, help="Path to the pipeline parameters YAML")
+    parser.add_argument("--inputs", type=Path, nargs="+", required=True, help="Input TIFFs in session order")
+    parser.add_argument("--output-dir", type=Path, required=True, help="CaImAn results directory")
     args = parser.parse_args()
-    #open yaml with perimeters
-    all_variables = load_yaml_config(args.params)
-    
-    if "deepcad" in all_variables:
-        folders = [all_variables["deepcad"]["output_dir"]]
-        input_source = "DeepCAD output folder"
-    else:
-        folders = all_variables["concatenated_folder"]
-        input_source = "selected input folders"
-    #read all files in the folder and put them in a list
-    movie_paths = []
-    for folder in folders:
-        folder_movie_paths = []
-        for root, _, filenames in os.walk(folder):
-            for filename in filenames:
-                if os.path.splitext(filename)[1].lower() in {".tif", ".tiff"}:
-                    folder_movie_paths.append(os.path.join(root, filename))
-        movie_paths.extend(sorted(folder_movie_paths))
 
-    if not movie_paths:
-        searched = ", ".join(f"{folder!r}" for folder in folders) or "none specified"
-        raise SystemExit(f"CaImAn found no .tif or .tiff movies in the {input_source}: {searched}")
-    variables = all_variables["caiman"]
+    import yaml
 
+    with args.params.open("r", encoding="utf-8") as params_file:
+        variables = yaml.safe_load(params_file)["caiman"]
+
+    movie_paths = [str(path) for path in args.inputs]
+    output_dir = args.output_dir.resolve()
+
+    print("Caiman movie paths:", movie_paths)
+    print("output_dir:", output_dir)
     # ---- Input: one TIFF per session, concatenated in this order -------------------
     # movie_paths = [
     #     r"C:\Users\helselm\Desktop\deepcad-caiman\results\20261109\session002\deepcad_results\DataFolderIs_concat_test_202611091137_ModelFolderIs_DeepCad_202512161252\E_30_Iter_3576\combined1_E_30_Iter_3576_output.tif"
@@ -48,11 +38,17 @@ if __name__ == "__main__":
     # movie_path4 = r"G:\Lab Members\Selin\Prairie Data\20260917\N3685\DeepCAD_output\DataFolderIs_DeepCAD_input_202609181127_ModelFolderIs_DeepCad_202512161252\E_30_Iter_3576\TSeries-Reaching-N-004_Cycle00001_Ch2_concat_E_30_Iter_3576_output.tif"
     # movie_path5 = r"G:\Lab Members\Selin\Prairie Data\20260917\N3685\DeepCAD_output\DataFolderIs_DeepCAD_input_202609181127_ModelFolderIs_DeepCad_202512161252\E_30_Iter_3576\TSeries-Reaching-F-005_Cycle00001_Ch2_concat_E_30_Iter_3576_output.tif"
 
+    # movie_paths = [
+    #                r" c:\Users\helselm\Desktop\N3684\2025_11_01_N3684_TSeries-Reaching_Ch1_concat\TSeries-Reaching-F-001_Cycle00001_Ch1_concat.tif",
+    #                r"c:\Users\helselm\Desktop\N3684\2025_11_01_N3684_TSeries-Reaching_Ch1_concat\TSeries-Reaching-N-004_Cycle00001_Ch1_concat.tif",
+    #                r" c:\Users\helselm\Desktop\N3684\2025_11_01_N3684_TSeries-Reaching_Ch1_concat\TSeries-Reaching-N-002_Cycle00001_Ch1_concat.tif",
+    #                r" c:\Users\helselm\Desktop\N3684\2025_11_01_N3684_TSeries-Reaching_Ch1_concat\TSeries-Reaching-N-003_Cycle00001_Ch1_concat.tif",
+    #                r" c:\Users\helselm\Desktop\N3684\2025_11_01_N3684_TSeries-Reaching_Ch1_concat\TSeries-Reaching-F-005_Cycle00001_Ch1_concat.tif"]
     # movie_paths = [movie_path1, movie_path2, movie_path3, movie_path4, movie_path5]
     #movie_paths = [movie_path1]
 
     # ---- Output ----------------------------------------------------------------------
-    output_mat_path = variables["output_mat_path"] # r"C:\Users\helselm\Desktop\deepcad-caiman\results\20261109\session002\caiman_estimates.mat"
+    output_mat_path = output_dir / "caiman_estimates.mat"
     overwrite_existing = variables["overwrite_existing"] # True       # False: stop at the start if output_mat_path already exists
     save_hdf5 = variables["save_hdf5"] #False               # also save the full CNMF object (same name, .hdf5) for reloading in Python
 
@@ -62,7 +58,7 @@ if __name__ == "__main__":
     existing_mmap_path = variables["existing_mmap_path"] #None       # C-order .mmap from an earlier run on the same movies: skips MC + memmapping
 
     # ---- Resources -------------------------------------------------------------------
-    caiman_temp_dir =variables["caiman_temp_dir"] # r"C:\Users\helselm\Desktop\deepcad-caiman\temp"   # intermediate .mmap files (needs ~3x the float32 movie size free)
+    caiman_temp_dir = str(output_dir / "tmp")  # Intermediate memmaps can need about three times the movie size.
     max_workers = variables["max_workers"] #15                # upper bound; each stage uses as many workers as fit in free RAM
     mem_fraction = variables["mem_fraction"] #0.7              # share of currently free RAM that workers may use
     delete_temp_mmaps = variables["delete_temp_mmaps"] #True       # True: delete the .mmap files this run created, after the .mat is saved
@@ -70,12 +66,12 @@ if __name__ == "__main__":
     # ---- Dataset ---------------------------------------------------------------------
     fr = variables["fr"] #115                        # imaging rate (frames per second)
     decay_time = variables["decay_time"] #0.04               # length of a typical transient (s)
-    dxy = variables["dxy"] #(2., 2.)                  # spatial resolution (um per pixel)
+    dxy = tuple(variables["dxy"])                     # spatial resolution (um per pixel)
 
     # ---- Motion correction -----------------------------------------------------------
-    strides = variables["strides"] #(48, 48)              # new patch for pw-rigid correction every x pixels
-    overlaps = variables["overlaps"] #(24, 24)             # overlap between patches
-    max_shifts = variables["max_shifts"] #(6, 6)             # maximum rigid shift (pixels)
+    strides = tuple(variables["strides"])              # new patch for pw-rigid correction every x pixels
+    overlaps = tuple(variables["overlaps"])            # overlap between patches
+    max_shifts = tuple(variables["max_shifts"])        # maximum rigid shift (pixels)
     max_deviation_rigid = variables["max_deviation_rigid"] #3         # maximum deviation of patch shifts from the rigid shift
     pw_rigid = variables["pw_rigid"] #True                 # piecewise-rigid correction
 
@@ -129,7 +125,6 @@ if __name__ == "__main__":
     import shutil
     import time
     from contextlib import contextmanager
-    from pathlib import Path
 
     import cv2
     import matplotlib
@@ -590,16 +585,21 @@ if __name__ == "__main__":
     gc.collect()
     
     # Intermediate files written by this run (an existing_mmap_path is never touched)
+    temp_dir = Path(caiman_temp_dir)
     created = [Path(f) for f in mc_files]
-    created += [f for f in Path(caiman_temp_dir).glob(f"{mmap_base}*.mmap") if f.stat().st_mtime >= run_start]
+    if existing_mmap_path is None:
+        created += [f for f in temp_dir.glob(f"{mmap_base}*.mmap") if f.stat().st_mtime >= run_start]
+        batch_index = temp_dir / f"{mmap_base}.npz"
+        if batch_index.is_file() and batch_index.stat().st_mtime >= run_start:
+            created.append(batch_index)
     created = sorted({f for f in created if f.exists()})
     created_gb = sum(f.stat().st_size for f in created) / 1e9
     
-    if delete_temp_mmaps and created:
-        for f in created:
-            f.unlink()
-        print(f"Deleted {len(created)} intermediate .mmap files ({created_gb:.1f} GB)")
-        temp_dir = Path(caiman_temp_dir)
+    if delete_temp_mmaps:
+        if created:
+            for f in created:
+                f.unlink()
+            print(f"Deleted {len(created)} intermediate files ({created_gb:.1f} GB)")
         if not any(temp_dir.iterdir()):
             try:
                 temp_dir.rmdir()
@@ -607,7 +607,7 @@ if __name__ == "__main__":
             except OSError as exc:
                 print(f"Could not remove empty temporary folder {temp_dir}: {exc}")
     elif created:
-        print(f"Kept {len(created)} intermediate .mmap files ({created_gb:.1f} GB):")
+        print(f"Kept {len(created)} intermediate files ({created_gb:.1f} GB):")
         for f in created:
             print("  ", f)
     print(f"Total run time: {(time.time() - run_start) / 60:.1f} min")

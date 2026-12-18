@@ -1,0 +1,60 @@
+{
+    "run_id": "pipeline_run_001",
+    "run_date": "2026-12-11",
+    "mouse_id": "N3684",
+    "acquisition_date": "2025-11-01",
+    "base_dir": "C:/example_data/2025_11_01/N3684",
+    "concatenation_folder": "2025_11_01_N3684_TSeries-ReachingN_Ch2_concat",
+    "folder_order": [
+        "TSeries-ReachingN-001",
+        "TSeries-ReachingN-002",
+        "TSeries-ReachingN-003",
+        "TSeries-ReachingF-004",
+        "TSeries-ReachingF-005"
+    ],
+    "steps": [
+        "concatenation",
+        "deepcad-rt",
+        "caiman"
+    ],
+    "input_files": [],
+    "channel": 2,
+    "environments": {
+        "deepcad-rt": "C:/Users/helselm/AppData/Local/anaconda3/envs/deepcadrt/python.exe",
+        "caiman": "C:/Users/helselm/AppData/Local/anaconda3/envs/caiman2/python.exe"
+    },
+    "results_folder": "../results",
+    "raw_tiff_inputs": {
+        "TSeries-ReachingN-001": [
+            "TSeries-ReachingN-001_Cycle00001_Ch1_000001.ome.tif",
+            "TSeries-ReachingN-001_Cycle00001_Ch1_000002.ome.tif"
+        ],
+        "TSeries-ReachingN-002": [
+            "TSeries-ReachingN-002_Cycle00001_Ch1_000001.ome.tif",
+            "TSeries-ReachingN-002_Cycle00001_Ch1_000002.ome.tif"
+        ],
+        "TSeries-ReachingN-003": [
+            "TSeries-ReachingN-003_Cycle00001_Ch1_000001.ome.tif",
+            "TSeries-ReachingN-003_Cycle00001_Ch1_000002.ome.tif"
+        ],
+        "TSeries-ReachingF-004": [
+            "TSeries-ReachingF-004_Cycle00001_Ch1_000001.ome.tif",
+            "TSeries-ReachingF-004_Cycle00001_Ch1_000002.ome.tif"
+        ],
+        "TSeries-ReachingF-005": [
+            "TSeries-ReachingF-005_Cycle00001_Ch1_000001.ome.tif",
+            "TSeries-ReachingF-005_Cycle00001_Ch1_000002.ome.tif"
+        ]
+    },
+    "input_from": {
+        "deepcad-rt": "concatenation",
+        "caiman": "deepcad-rt"
+    },
+    "parameters_file": "../configs/parameters.yaml",
+    "results_subfolders": {
+        "caiman_folder": "caiman_results",
+        "deepcad_folder": "deepcad_results"
+    },
+    "status": "pending",
+    "error_msg": ""
+}

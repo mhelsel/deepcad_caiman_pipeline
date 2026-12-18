@@ -13,21 +13,33 @@ from deepcad.test_collection import testing_class
 from deepcad.movie_display import display
 from deepcad.utils import get_first_filename,download_demo
 import argparse
-from src.utils import load_yaml_config
+import json
+from pathlib import Path
 
-def run_one_folder(all_variables, folder):
+import yaml
+
+class TestingWithShortOutputPath(testing_class):
+    def prepare_file(self):
+        # The pipeline already reserves a separate results folder for each run.
+        self.datasets_name = Path(self.datasets_path).name
+        self.output_path = self.output_dir
+        Path(self.output_path).mkdir(parents=True, exist_ok=True)
+
+
+def run_one_folder(all_variables, folder, output_dir, *, short_output_path=False):
     # parser = argparse.ArgumentParser()
     # parser.add_argument("--params")
     # args = parser.parse_args()
     # print("deepcad args: ", args)
     # #open yaml with perimeters
     # all_variables = load_yaml_config("parameters.yaml")
+    datasets_path = folder.as_posix()
     variables = all_variables["deepcad"]
 
     # Select file(s) to be processed (download if not present)
 
 
-    datasets_path = folder #all_variables["concatenated_folder"] #["files"] #r"test_files"  # folder containing tif files for testing
+    # datasets_path = folder #all_variables["concatenated_folder"] #["files"] #r"test_files"  # folder containing tif files for testing
     denoise_model = variables["denoise_model"] #'DeepCad_202512161252'  # A folder name (without full path) containing pth models to be tested
 
     # First setup some parameters for testing
@@ -64,7 +76,7 @@ def run_one_folder(all_variables, folder):
         'datasets_path': datasets_path,
         'pth_dir': variables["pth_dir"],           # pth file root path
         'denoise_model' : denoise_model,
-        'output_dir' : variables["output_dir"],    # result file root path
+        'output_dir' : str(output_dir),    # result file root path
         # network related parameters
         'fmap': variables["fmap"], #16,            # the number of feature maps
         'GPU': GPU,
@@ -73,22 +85,41 @@ def run_one_folder(all_variables, folder):
         'save_test_images_per_epoch': save_test_images_per_epoch
     }
 
-    tc = testing_class(test_dict)
+    test_class = TestingWithShortOutputPath if short_output_path else testing_class
+    tc = test_class(test_dict)
     tc.run()
+    checkpoint = tc.model_list.replace(".pth", "")
+    return Path(tc.output_path) / checkpoint, checkpoint
 
-def run_deepcad():
+def deepcad_main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--params")
+    parser.add_argument("--params", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path, nargs="+", required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--outputs-json", type=Path)
+    parser.add_argument("--short-output-path", action="store_true")
     args = parser.parse_args()
-    #open yaml with perimeters
-    all_variables = load_yaml_config(args.params)
-    
-    folders = all_variables["concatenated_folder"] #["files"] #r"test_files"  # folder containing tif files for testing
-    print(folders)
-    for folder in folders:
-        run_one_folder(all_variables, folder)
+
+    with args.params.open("r", encoding="utf-8") as params_file:
+        all_variables = yaml.safe_load(params_file)
+    input_folder = args.inputs[0].resolve().parent
+    saved_folder, checkpoint = run_one_folder(
+        all_variables, input_folder, args.output_dir, short_output_path=args.short_output_path
+    )
+
+    if args.outputs_json is not None:
+        output_paths = []
+        for input_path in args.inputs:
+            # Use the same filename rule as the copied DeepCAD TIFF writer.
+            movie_name = input_path.name.replace(".tif", "")
+            output_path = saved_folder / f"{movie_name}_{checkpoint}_output.tif"
+            if not output_path.is_file():
+                raise FileNotFoundError(f"Expected DeepCAD output: {output_path}")
+            output_paths.append(str(output_path.resolve()))
+
+        args.outputs_json.write_text(json.dumps(output_paths), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    run_deepcad()
+    deepcad_main()
     
